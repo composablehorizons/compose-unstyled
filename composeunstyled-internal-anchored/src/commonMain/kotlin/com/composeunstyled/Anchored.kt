@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 data class FloatingPlacement(
   val position: IntOffset,
   val positionAdjustment: IntOffset,
+  val side: AnchorSide = AnchorSide.Top,
 )
 
 fun calculateFloatingPlacement(
@@ -44,7 +45,52 @@ fun calculateFloatingPlacement(
   alignment: AnchorAlignment,
   sideOffset: Dp = 0.dp,
   alignmentOffset: Dp = 0.dp,
+  collision: FloatingCollisionStrategy = FloatingCollisionStrategy.Shift,
 ): FloatingPlacement {
+  val sideOffsetPx = with(density) { sideOffset.roundToPx() }
+  val alignmentOffsetPx = with(density) { alignmentOffset.roundToPx() }
+
+  val resolvedSide = when (collision) {
+    FloatingCollisionStrategy.Shift -> side
+    FloatingCollisionStrategy.Flip -> chooseFlippedSide(
+      side = side,
+      anchorBounds = anchorBounds,
+      windowSize = windowSize,
+      layoutDirection = layoutDirection,
+      contentSize = contentSize,
+      sideOffsetPx = sideOffsetPx,
+    )
+  }
+
+  val idealPosition = idealPosition(
+    anchorBounds = anchorBounds,
+    contentSize = contentSize,
+    layoutDirection = layoutDirection,
+    side = resolvedSide,
+    alignment = alignment,
+    sideOffsetPx = sideOffsetPx,
+    alignmentOffsetPx = alignmentOffsetPx,
+  )
+  val position = IntOffset(
+    x = idealPosition.x.coerceInWindowAxis(windowSize.width, contentSize.width),
+    y = idealPosition.y.coerceInWindowAxis(windowSize.height, contentSize.height),
+  )
+  return FloatingPlacement(
+    position = position,
+    positionAdjustment = position - idealPosition,
+    side = resolvedSide,
+  )
+}
+
+private fun idealPosition(
+  anchorBounds: IntRect,
+  contentSize: IntSize,
+  layoutDirection: LayoutDirection,
+  side: AnchorSide,
+  alignment: AnchorAlignment,
+  sideOffsetPx: Int,
+  alignmentOffsetPx: Int,
+): IntOffset {
   val x = when (side) {
     AnchorSide.Top, AnchorSide.Bottom -> when (alignment) {
       AnchorAlignment.Start -> if (layoutDirection == LayoutDirection.Ltr) {
@@ -85,9 +131,6 @@ fun calculateFloatingPlacement(
   }
 
   val isLtr = layoutDirection == LayoutDirection.Ltr
-  val sideOffsetPx = with(density) { sideOffset.roundToPx() }
-  val alignmentOffsetPx = with(density) { alignmentOffset.roundToPx() }
-
   val offsetX = when (side) {
     AnchorSide.Top, AnchorSide.Bottom -> alignmentOffsetPx * if (isLtr) 1 else -1
     AnchorSide.Start -> if (isLtr) -sideOffsetPx else sideOffsetPx
@@ -99,18 +142,65 @@ fun calculateFloatingPlacement(
     AnchorSide.Start, AnchorSide.End -> alignmentOffsetPx
   }
 
-  val idealPosition = IntOffset(
+  return IntOffset(
     x = x + offsetX,
     y = y + offsetY,
   )
-  val position = IntOffset(
-    x = (x + offsetX).coerceInWindowAxis(windowSize.width, contentSize.width),
-    y = (y + offsetY).coerceInWindowAxis(windowSize.height, contentSize.height),
-  )
-  return FloatingPlacement(
-    position = position,
-    positionAdjustment = position - idealPosition,
-  )
+}
+
+private fun chooseFlippedSide(
+  side: AnchorSide,
+  anchorBounds: IntRect,
+  windowSize: IntSize,
+  layoutDirection: LayoutDirection,
+  contentSize: IntSize,
+  sideOffsetPx: Int,
+): AnchorSide {
+  val opposite = side.opposite()
+  val required = side.requiredSpace(contentSize, sideOffsetPx)
+  val sideSpace = availableSpace(side, anchorBounds, windowSize, layoutDirection)
+  val oppositeSpace = availableSpace(opposite, anchorBounds, windowSize, layoutDirection)
+
+  return when {
+    sideSpace >= required -> side
+    oppositeSpace >= required -> opposite
+    sideSpace >= oppositeSpace -> side
+    else -> opposite
+  }
+}
+
+private fun AnchorSide.opposite(): AnchorSide = when (this) {
+  AnchorSide.Top -> AnchorSide.Bottom
+  AnchorSide.Bottom -> AnchorSide.Top
+  AnchorSide.Start -> AnchorSide.End
+  AnchorSide.End -> AnchorSide.Start
+}
+
+private fun AnchorSide.requiredSpace(contentSize: IntSize, sideOffsetPx: Int): Int =
+  when (this) {
+    AnchorSide.Top, AnchorSide.Bottom -> contentSize.height + sideOffsetPx
+    AnchorSide.Start, AnchorSide.End -> contentSize.width + sideOffsetPx
+  }
+
+private fun availableSpace(
+  side: AnchorSide,
+  anchorBounds: IntRect,
+  windowSize: IntSize,
+  layoutDirection: LayoutDirection,
+): Int = when (side) {
+  AnchorSide.Top -> anchorBounds.top
+  AnchorSide.Bottom -> windowSize.height - anchorBounds.bottom
+  AnchorSide.Start -> if (layoutDirection == LayoutDirection.Ltr) {
+    anchorBounds.left
+  } else {
+    windowSize.width - anchorBounds.right
+  }
+
+  AnchorSide.End -> if (layoutDirection == LayoutDirection.Ltr) {
+    windowSize.width - anchorBounds.right
+  } else {
+    anchorBounds.left
+  }
 }
 
 private fun Int.coerceInWindowAxis(windowSize: Int, contentSize: Int): Int {

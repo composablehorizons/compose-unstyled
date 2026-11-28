@@ -114,6 +114,7 @@ fun UnstyledTooltip(
   alignment: AnchorAlignment = AnchorAlignment.Center,
   sideOffset: Dp = 0.dp,
   alignmentOffset: Dp = 0.dp,
+  collision: FloatingCollisionStrategy = FloatingCollisionStrategy.Flip,
   longPressShowDurationMillis: Long = 1500L,
   hoverDelayMillis: Long = 0L,
   anchor: @Composable () -> Unit,
@@ -156,10 +157,7 @@ fun UnstyledTooltip(
   }
 
   SideEffect {
-    state.placement = state.placement.copy(
-      side = side,
-      alignment = alignment,
-    )
+    state.placement = state.placement.copy(alignment = alignment)
   }
 
   // focus handling - show instantly when focused
@@ -253,8 +251,12 @@ fun UnstyledTooltip(
     alignment = alignment,
     sideOffset = sideOffset,
     alignmentOffset = alignmentOffset,
+    collision = collision,
     onPlaced = {
-      state.placement = state.placement.copy(positionAdjustment = it.positionAdjustment)
+      state.placement = state.placement.copy(
+        side = it.side,
+        positionAdjustment = it.positionAdjustment,
+      )
     },
     floatingContent = {
       CompositionLocalProvider(LocalTooltipState provides state) {

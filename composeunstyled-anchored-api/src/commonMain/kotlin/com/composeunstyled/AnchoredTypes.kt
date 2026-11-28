@@ -33,3 +33,8 @@ enum class AnchorAlignment {
   Center,
   End,
 }
+
+enum class FloatingCollisionStrategy {
+  Shift,
+  Flip,
+}

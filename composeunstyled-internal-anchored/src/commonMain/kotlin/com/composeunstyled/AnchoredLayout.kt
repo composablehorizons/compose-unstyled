@@ -97,6 +97,7 @@ fun AnchoredFloatingContent(
   alignment: AnchorAlignment = AnchorAlignment.Center,
   sideOffset: Dp = 0.dp,
   alignmentOffset: Dp = 0.dp,
+  collision: FloatingCollisionStrategy = FloatingCollisionStrategy.Shift,
   onPlaced: (FloatingPlacement) -> Unit = {},
   anchor: @Composable () -> Unit,
 ) {
@@ -115,6 +116,7 @@ fun AnchoredFloatingContent(
           alignment = alignment,
           sideOffset = sideOffset,
           alignmentOffset = alignmentOffset,
+          collision = collision,
           density = density,
           layoutDirection = layoutDirection,
           onPlaced = onPlaced,
@@ -135,6 +137,7 @@ fun AnchoredContent(
   alignment: AnchorAlignment,
   sideOffset: Dp,
   alignmentOffset: Dp,
+  collision: FloatingCollisionStrategy = FloatingCollisionStrategy.Shift,
   density: Density,
   layoutDirection: LayoutDirection,
   onPlaced: (FloatingPlacement) -> Unit,
@@ -183,6 +186,7 @@ fun AnchoredContent(
       alignment = alignment,
       sideOffset = sideOffset,
       alignmentOffset = alignmentOffset,
+      collision = collision,
     )
     val contentPosition = placement.position
 
