@@ -109,7 +109,10 @@ fun UnstyledDropdownMenu(
   alignment: AnchorAlignment = AnchorAlignment.Start,
   sideOffset: Dp = 0.dp,
   alignmentOffset: Dp = 0.dp,
-  collision: FloatingCollisionStrategy = FloatingCollisionStrategy.Flip,
+  collisionBehavior: CollisionBehavior = CollisionBehavior(
+    side = CollisionStrategy.Flip,
+    alignment = CollisionStrategy.Flip,
+  ),
   panel: @Composable DropdownMenuScope.() -> Unit,
   anchor: @Composable () -> Unit,
 ) {
@@ -211,7 +214,7 @@ fun UnstyledDropdownMenu(
       alignment = alignment,
       sideOffset = sideOffset,
       alignmentOffset = alignmentOffset,
-      collision = collision,
+      collisionBehavior = collisionBehavior,
       anchor = {
         Box {
           // Hidden focus sentinels let Tab/Shift+Tab close the menu and continue traversal

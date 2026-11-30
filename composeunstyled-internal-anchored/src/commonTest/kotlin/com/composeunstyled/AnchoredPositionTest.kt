@@ -156,11 +156,14 @@ class AnchoredPositionTest {
   }
 
   @Test
-  fun shiftStrategyNeverFlips() {
+  fun shiftSideStrategyNeverFlips() {
     val placement = calculatePlacement(
       side = AnchorSide.Top,
       anchorBounds = IntRect(left = 100, top = 10, right = 180, bottom = 50),
-      collision = FloatingCollisionStrategy.Shift,
+      collisionBehavior = CollisionBehavior(
+        side = CollisionStrategy.Shift,
+        alignment = CollisionStrategy.Shift,
+      ),
     )
 
     assertThat(placement.side).isEqualTo(AnchorSide.Top)
@@ -186,6 +189,94 @@ class AnchoredPositionTest {
     )
 
     assertThat(placement.side).isEqualTo(AnchorSide.End)
+  }
+
+  @Test
+  fun flipsAlignmentToEndWhenStartOverflowsCrossAxis() {
+    val placement = calculatePlacement(
+      side = AnchorSide.Bottom,
+      alignment = AnchorAlignment.Start,
+      anchorBounds = IntRect(left = 460, top = 50, right = 490, bottom = 90),
+      collisionBehavior = CollisionBehavior(
+        side = CollisionStrategy.Shift,
+        alignment = CollisionStrategy.Flip,
+      ),
+    )
+
+    assertThat(placement.position).isEqualTo(IntOffset(x = 430, y = 90))
+  }
+
+  @Test
+  fun flipsAlignmentToStartWhenEndOverflowsCrossAxis() {
+    val placement = calculatePlacement(
+      side = AnchorSide.Bottom,
+      alignment = AnchorAlignment.End,
+      anchorBounds = IntRect(left = 20, top = 50, right = 50, bottom = 90),
+      collisionBehavior = CollisionBehavior(
+        side = CollisionStrategy.Shift,
+        alignment = CollisionStrategy.Flip,
+      ),
+    )
+
+    assertThat(placement.position).isEqualTo(IntOffset(x = 20, y = 90))
+  }
+
+  @Test
+  fun keepsAlignmentWhenItFits() {
+    val placement = calculatePlacement(
+      side = AnchorSide.Bottom,
+      alignment = AnchorAlignment.Start,
+      collisionBehavior = CollisionBehavior(
+        side = CollisionStrategy.Shift,
+        alignment = CollisionStrategy.Flip,
+      ),
+    )
+
+    assertThat(placement.position).isEqualTo(IntOffset(x = 100, y = 90))
+  }
+
+  @Test
+  fun centerAlignmentIsNeverFlipped() {
+    val placement = calculatePlacement(
+      side = AnchorSide.Bottom,
+      alignment = AnchorAlignment.Center,
+      collisionBehavior = CollisionBehavior(
+        side = CollisionStrategy.Shift,
+        alignment = CollisionStrategy.Flip,
+      ),
+    )
+
+    assertThat(placement.position).isEqualTo(IntOffset(x = 110, y = 90))
+  }
+
+  @Test
+  fun noneSideStrategyDoesNotFlipOrClampMainAxis() {
+    val placement = calculatePlacement(
+      side = AnchorSide.Top,
+      anchorBounds = IntRect(left = 100, top = 10, right = 180, bottom = 50),
+      collisionBehavior = CollisionBehavior(
+        side = CollisionStrategy.None,
+        alignment = CollisionStrategy.Shift,
+      ),
+    )
+
+    assertThat(placement.side).isEqualTo(AnchorSide.Top)
+    assertThat(placement.position).isEqualTo(IntOffset(x = 100, y = -30))
+  }
+
+  @Test
+  fun noneAlignmentStrategyDoesNotClampCrossAxis() {
+    val placement = calculatePlacement(
+      side = AnchorSide.Bottom,
+      alignment = AnchorAlignment.Start,
+      anchorBounds = IntRect(left = 460, top = 50, right = 490, bottom = 90),
+      collisionBehavior = CollisionBehavior(
+        side = CollisionStrategy.Shift,
+        alignment = CollisionStrategy.None,
+      ),
+    )
+
+    assertThat(placement.position).isEqualTo(IntOffset(x = 460, y = 90))
   }
 
   private fun calculatePosition(
@@ -217,7 +308,10 @@ class AnchoredPositionTest {
     windowSize: IntSize = this.windowSize,
     contentSize: IntSize = this.contentSize,
     layoutDirection: LayoutDirection = LayoutDirection.Ltr,
-    collision: FloatingCollisionStrategy = FloatingCollisionStrategy.Flip,
+    collisionBehavior: CollisionBehavior = CollisionBehavior(
+      side = CollisionStrategy.Flip,
+      alignment = CollisionStrategy.Shift,
+    ),
   ) = calculateFloatingPlacement(
     density = Density(1f),
     anchorBounds = anchorBounds,
@@ -228,6 +322,6 @@ class AnchoredPositionTest {
     alignment = alignment,
     sideOffset = sideOffset,
     alignmentOffset = alignmentOffset,
-    collision = collision,
+    collisionBehavior = collisionBehavior,
   )
 }

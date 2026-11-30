@@ -45,14 +45,16 @@ fun calculateFloatingPlacement(
   alignment: AnchorAlignment,
   sideOffset: Dp = 0.dp,
   alignmentOffset: Dp = 0.dp,
-  collision: FloatingCollisionStrategy = FloatingCollisionStrategy.Shift,
+  collisionBehavior: CollisionBehavior = CollisionBehavior(
+    side = CollisionStrategy.Shift,
+    alignment = CollisionStrategy.Shift,
+  ),
 ): FloatingPlacement {
   val sideOffsetPx = with(density) { sideOffset.roundToPx() }
   val alignmentOffsetPx = with(density) { alignmentOffset.roundToPx() }
 
-  val resolvedSide = when (collision) {
-    FloatingCollisionStrategy.Shift -> side
-    FloatingCollisionStrategy.Flip -> chooseFlippedSide(
+  val resolvedSide = when (collisionBehavior.side) {
+    CollisionStrategy.Flip -> chooseFlippedSide(
       side = side,
       anchorBounds = anchorBounds,
       windowSize = windowSize,
@@ -60,6 +62,22 @@ fun calculateFloatingPlacement(
       contentSize = contentSize,
       sideOffsetPx = sideOffsetPx,
     )
+
+    CollisionStrategy.Shift, CollisionStrategy.None -> side
+  }
+
+  val resolvedAlignment = when (collisionBehavior.alignment) {
+    CollisionStrategy.Flip -> chooseFlippedAlignment(
+      side = resolvedSide,
+      alignment = alignment,
+      anchorBounds = anchorBounds,
+      windowSize = windowSize,
+      layoutDirection = layoutDirection,
+      contentSize = contentSize,
+      alignmentOffsetPx = alignmentOffsetPx,
+    )
+
+    CollisionStrategy.Shift, CollisionStrategy.None -> alignment
   }
 
   val idealPosition = idealPosition(
@@ -67,13 +85,24 @@ fun calculateFloatingPlacement(
     contentSize = contentSize,
     layoutDirection = layoutDirection,
     side = resolvedSide,
-    alignment = alignment,
+    alignment = resolvedAlignment,
     sideOffsetPx = sideOffsetPx,
     alignmentOffsetPx = alignmentOffsetPx,
   )
+  val isVertical = resolvedSide == AnchorSide.Top || resolvedSide == AnchorSide.Bottom
+  val clampSideAxis = collisionBehavior.side != CollisionStrategy.None
+  val clampAlignmentAxis = collisionBehavior.alignment != CollisionStrategy.None
   val position = IntOffset(
-    x = idealPosition.x.coerceInWindowAxis(windowSize.width, contentSize.width),
-    y = idealPosition.y.coerceInWindowAxis(windowSize.height, contentSize.height),
+    x = idealPosition.x.coerceInWindowAxis(
+      windowSize.width,
+      contentSize.width,
+      if (isVertical) clampAlignmentAxis else clampSideAxis,
+    ),
+    y = idealPosition.y.coerceInWindowAxis(
+      windowSize.height,
+      contentSize.height,
+      if (isVertical) clampSideAxis else clampAlignmentAxis,
+    ),
   )
   return FloatingPlacement(
     position = position,
@@ -176,6 +205,82 @@ private fun AnchorSide.opposite(): AnchorSide = when (this) {
   AnchorSide.End -> AnchorSide.Start
 }
 
+private fun chooseFlippedAlignment(
+  side: AnchorSide,
+  alignment: AnchorAlignment,
+  anchorBounds: IntRect,
+  windowSize: IntSize,
+  layoutDirection: LayoutDirection,
+  contentSize: IntSize,
+  alignmentOffsetPx: Int,
+): AnchorAlignment {
+  if (alignment == AnchorAlignment.Center) {
+    return alignment
+  }
+  val opposite = alignment.opposite()
+  return when {
+    alignmentFits(
+      side = side,
+      alignment = alignment,
+      anchorBounds = anchorBounds,
+      windowSize = windowSize,
+      layoutDirection = layoutDirection,
+      contentSize = contentSize,
+      alignmentOffsetPx = alignmentOffsetPx,
+    ) -> alignment
+
+    alignmentFits(
+      side = side,
+      alignment = opposite,
+      anchorBounds = anchorBounds,
+      windowSize = windowSize,
+      layoutDirection = layoutDirection,
+      contentSize = contentSize,
+      alignmentOffsetPx = alignmentOffsetPx,
+    ) -> opposite
+
+    else -> alignment
+  }
+}
+
+private fun AnchorAlignment.opposite(): AnchorAlignment = when (this) {
+  AnchorAlignment.Start -> AnchorAlignment.End
+  AnchorAlignment.End -> AnchorAlignment.Start
+  AnchorAlignment.Center -> AnchorAlignment.Center
+}
+
+private fun alignmentFits(
+  side: AnchorSide,
+  alignment: AnchorAlignment,
+  anchorBounds: IntRect,
+  windowSize: IntSize,
+  layoutDirection: LayoutDirection,
+  contentSize: IntSize,
+  alignmentOffsetPx: Int,
+): Boolean {
+  val ideal = idealPosition(
+    anchorBounds = anchorBounds,
+    contentSize = contentSize,
+    layoutDirection = layoutDirection,
+    side = side,
+    alignment = alignment,
+    sideOffsetPx = 0,
+    alignmentOffsetPx = alignmentOffsetPx,
+  )
+  return when (side) {
+    AnchorSide.Top, AnchorSide.Bottom ->
+      ideal.x.fitsInAxis(windowSize.width, contentSize.width)
+
+    AnchorSide.Start, AnchorSide.End ->
+      ideal.y.fitsInAxis(windowSize.height, contentSize.height)
+  }
+}
+
+private fun Int.fitsInAxis(windowAxisSize: Int, contentAxisSize: Int): Boolean {
+  val max = windowAxisSize - contentAxisSize
+  return max >= 0 && this in 0..max
+}
+
 private fun AnchorSide.requiredSpace(contentSize: IntSize, sideOffsetPx: Int): Int =
   when (this) {
     AnchorSide.Top, AnchorSide.Bottom -> contentSize.height + sideOffsetPx
@@ -203,7 +308,10 @@ private fun availableSpace(
   }
 }
 
-private fun Int.coerceInWindowAxis(windowSize: Int, contentSize: Int): Int {
+private fun Int.coerceInWindowAxis(windowSize: Int, contentSize: Int, clamp: Boolean): Int {
+  if (clamp.not()) {
+    return this
+  }
   val max = windowSize - contentSize
   return if (max < 0) {
     0

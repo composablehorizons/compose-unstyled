@@ -21,6 +21,8 @@
  */
 package com.composeunstyled
 
+import androidx.compose.runtime.Immutable
+
 enum class AnchorSide {
   Top,
   Bottom,
@@ -34,7 +36,14 @@ enum class AnchorAlignment {
   End,
 }
 
-enum class FloatingCollisionStrategy {
+enum class CollisionStrategy {
   Shift,
   Flip,
+  None,
 }
+
+@Immutable
+class CollisionBehavior(
+  val side: CollisionStrategy,
+  val alignment: CollisionStrategy,
+)

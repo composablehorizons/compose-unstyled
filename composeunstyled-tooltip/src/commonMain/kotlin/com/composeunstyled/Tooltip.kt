@@ -114,7 +114,10 @@ fun UnstyledTooltip(
   alignment: AnchorAlignment = AnchorAlignment.Center,
   sideOffset: Dp = 0.dp,
   alignmentOffset: Dp = 0.dp,
-  collision: FloatingCollisionStrategy = FloatingCollisionStrategy.Flip,
+  collisionBehavior: CollisionBehavior = CollisionBehavior(
+    side = CollisionStrategy.Flip,
+    alignment = CollisionStrategy.Shift,
+  ),
   longPressShowDurationMillis: Long = 1500L,
   hoverDelayMillis: Long = 0L,
   anchor: @Composable () -> Unit,
@@ -251,7 +254,7 @@ fun UnstyledTooltip(
     alignment = alignment,
     sideOffset = sideOffset,
     alignmentOffset = alignmentOffset,
-    collision = collision,
+    collisionBehavior = collisionBehavior,
     onPlaced = {
       state.placement = state.placement.copy(
         side = it.side,
