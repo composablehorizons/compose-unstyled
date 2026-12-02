@@ -257,7 +257,6 @@ fun UnstyledTooltip(
     collisionBehavior = collisionBehavior,
     onPlaced = {
       state.placement = state.placement.copy(
-        side = it.side,
         positionAdjustment = it.positionAdjustment,
       )
     },

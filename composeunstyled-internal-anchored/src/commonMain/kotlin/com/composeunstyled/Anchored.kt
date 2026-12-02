@@ -31,8 +31,7 @@ import androidx.compose.ui.unit.dp
 
 data class FloatingPlacement(
   val position: IntOffset,
-  val positionAdjustment: IntOffset,
-  val side: AnchorSide = AnchorSide.Top,
+  val positionAdjustment: IntOffset
 )
 
 fun calculateFloatingPlacement(
@@ -107,7 +106,6 @@ fun calculateFloatingPlacement(
   return FloatingPlacement(
     position = position,
     positionAdjustment = position - idealPosition,
-    side = resolvedSide,
   )
 }
 
