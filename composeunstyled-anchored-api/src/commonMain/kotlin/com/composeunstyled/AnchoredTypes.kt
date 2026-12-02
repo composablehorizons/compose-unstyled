@@ -33,3 +33,14 @@ enum class AnchorAlignment {
   Center,
   End,
 }
+
+enum class CollisionStrategy {
+  Shift,
+  Flip,
+  None,
+}
+
+class CollisionBehavior(
+  val side: CollisionStrategy,
+  val alignment: CollisionStrategy,
+)

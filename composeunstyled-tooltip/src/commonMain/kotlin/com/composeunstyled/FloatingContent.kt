@@ -36,6 +36,10 @@ internal fun FloatingContent(
   alignment: AnchorAlignment = AnchorAlignment.Center,
   sideOffset: Dp = 0.dp,
   alignmentOffset: Dp = 0.dp,
+  collisionBehavior: CollisionBehavior = CollisionBehavior(
+    side = CollisionStrategy.Shift,
+    alignment = CollisionStrategy.Shift,
+  ),
   onPlaced: (FloatingPlacement) -> Unit = {},
   anchor: @Composable () -> Unit,
 ) {
@@ -51,6 +55,7 @@ internal fun FloatingContent(
     alignment = alignment,
     sideOffset = sideOffset,
     alignmentOffset = alignmentOffset,
+    collisionBehavior = collisionBehavior,
     onPlaced = onPlaced,
     anchor = anchor,
   )
