@@ -30,12 +30,15 @@ import android.os.Build
 import android.view.Window
 import android.view.WindowManager
 import androidx.activity.ComponentDialog
+import androidx.activity.OnBackPressedCallback
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCompositionContext
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -57,6 +60,7 @@ import androidx.savedstate.findViewTreeSavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.composeunstyled.modal.R
 import java.util.UUID
+import android.view.KeyEvent as AndroidKeyEvent
 
 @Composable
 internal actual fun PlatformModal(
@@ -69,6 +73,7 @@ internal actual fun PlatformModal(
   val layoutDirection = LocalLayoutDirection.current
   val composition = rememberCompositionContext()
   val id = rememberSaveable { UUID.randomUUID() }
+  val currentOnKeyEvent by rememberUpdatedState(onKeyEvent)
 
   DisposableEffect(parentView) {
     val contentView: AbstractComposeView
@@ -132,9 +137,27 @@ internal actual fun PlatformModal(
       syncSystemUiAppearance(from = hostWindow, to = window)
     }
 
+    val backCallback = object : OnBackPressedCallback(true) {
+      override fun handleOnBackPressed() {
+        val backEvent = KeyEvent(
+          AndroidKeyEvent(AndroidKeyEvent.ACTION_DOWN, AndroidKeyEvent.KEYCODE_BACK),
+        )
+        if (currentOnKeyEvent(backEvent).not()) {
+          isEnabled = false
+          try {
+            dialog.onBackPressedDispatcher.onBackPressed()
+          } finally {
+            isEnabled = true
+          }
+        }
+      }
+    }
+    dialog.onBackPressedDispatcher.addCallback(backCallback)
+
     dialog.show()
 
     onDispose {
+      backCallback.remove()
       contentView.disposeComposition()
       dialog.dismiss()
     }
