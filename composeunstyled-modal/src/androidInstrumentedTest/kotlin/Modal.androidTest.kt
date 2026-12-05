@@ -21,10 +21,16 @@
  */
 package com.composeunstyled
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -34,6 +40,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.DialogWindowProvider
 import assertk.assertThat
+import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
 import assertk.assertions.isSameInstanceAs
 import kotlin.test.Test
@@ -78,6 +85,36 @@ class ModalAndroidTest {
     }
 
     onNodeWithTag("layout_direction").assertTextEquals("rtl")
+    state.transitionState.targetState = false
+    waitForIdle()
+  }
+
+  @Test
+  fun backPressIsForwardedToOnKeyEvent() = runComposeUiTest {
+    val state = ModalState(initiallyVisible = true)
+    var backKeyDownEvents = 0
+    var backDispatcher: OnBackPressedDispatcher? = null
+    setContent {
+      Modal(
+        state = state,
+        onKeyEvent = { event ->
+          if (event.type == KeyEventType.KeyDown && event.key == Key.Back) {
+            backKeyDownEvents++
+          }
+          true
+        },
+      ) {
+        val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+        SideEffect { backDispatcher = dispatcher }
+        BasicText("Modal")
+      }
+    }
+
+    waitForIdle()
+    assertThat(backDispatcher).isNotNull()
+    runOnIdle { backDispatcher?.onBackPressed() }
+    runOnIdle { assertThat(backKeyDownEvents).isEqualTo(1) }
+
     state.transitionState.targetState = false
     waitForIdle()
   }
