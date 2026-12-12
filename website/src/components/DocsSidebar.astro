@@ -1,8 +1,10 @@
 ---
 import searchIcon from '../assets/icons/search.svg?raw';
+import heartIcon from '../assets/icons/heart.svg?raw';
 import closeIcon from '../assets/icons/x.svg?raw';
 import DocsNavigation from './DocsNavigation.astro';
 import DocsFilter from './DocsFilter.astro';
+import ExternalLink from './ExternalLink.astro';
 import { sitePath } from '../../site.config.js';
 ---
 <header class="docs-mobile-appbar">
@@ -23,6 +25,10 @@ import { sitePath } from '../../site.config.js';
         Compose Unstyled
       </a>
     </div>
+    <ExternalLink class="docs-sponsor" href="https://github.com/sponsors/composablehorizons" rel="nofollow">
+      <span aria-hidden="true" set:html={heartIcon} />
+      Sponsor
+    </ExternalLink>
     <DocsFilter />
     <div class="docs-sidebar-scroll">
       <DocsNavigation id="docs-filter-navigation" />

@@ -76,6 +76,9 @@ a:focus-visible, summary:focus-visible, button:focus-visible {
 .docs-mobile-appbar, .docs-mobile-search, .docs-sheet-close, .docs-sheet-handle { display: none; }
 .docs-sidebar-panel { position: fixed; top: 3rem; bottom: 0; width: var(--sidebar-width); display: flex; flex-direction: column; }
 .docs-sidebar-header { position: relative; z-index: 20; display: flex; flex-direction: column; gap: var(--space-6); padding-bottom: var(--space-6); }
+.docs-sponsor { flex: none; display: flex; align-items: center; gap: var(--space-3); height: 42px; margin-bottom: var(--space-3); padding-inline: calc(var(--space-3) - var(--stroke-thin)); border: var(--stroke-thin) solid var(--color-outline); border-radius: var(--radius-medium); background: var(--color-surface); color: var(--color-on-surface); font-size: 0.875rem; font-weight: var(--font-weight-semibold); text-decoration: none; }
+.docs-sponsor:hover { background: var(--color-input-background); }
+.docs-sponsor svg { display: block; width: 16px; height: 16px; color: #db61a2; }
 .docs-sidebar-scroll { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; padding: var(--space-2); margin-inline: calc(-1 * var(--space-2)); }
 .docs-navigation section:not([hidden]) ~ section:not([hidden]) { margin-top: var(--space-7); }
 
@@ -190,7 +193,8 @@ a:focus-visible, summary:focus-visible, button:focus-visible {
   .docs-sheet-handle:active { cursor: grabbing; }
   .docs-sheet-handle span { width: 32px; height: 4px; background: var(--color-on-background); opacity: 0.35; }
   .docs-sheet-close { display: grid; place-items: center; position: absolute; top: -8px; right: -8px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
-  .docs-sidebar-scroll { flex: 1; margin-top: calc(-1 * var(--space-6)); padding-top: 60px; padding-bottom: 72px; scroll-padding-block: 60px 72px; }
+  .docs-sponsor { position: absolute; z-index: 20; inset: auto 0 54px; margin: 0; box-shadow: 0 20px 0 var(--color-background); }
+  .docs-sidebar-scroll { flex: 1; margin-top: calc(-1 * var(--space-6)); padding-top: 60px; padding-bottom: 128px; scroll-padding-block: 60px 128px; }
   .docs-content { padding-bottom: 6rem; }
   .docs-content iframe { height: 360px; }
   .docs-content pre { padding: var(--space-4); }
