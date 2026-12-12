@@ -2,6 +2,7 @@
 import SiteLayout from './SiteLayout.astro';
 import DocsSidebar from '../components/DocsSidebar.astro';
 import DocsPagination from '../components/DocsPagination.astro';
+import SupportPopup from '../components/SupportPopup.astro';
 const { title, seoTitle, description, markdownUrl } = Astro.props.frontmatter;
 const headings = Astro.props.headings.filter(heading => heading.depth === 2 || heading.depth === 3);
 ---
@@ -32,6 +33,7 @@ const headings = Astro.props.headings.filter(heading => heading.depth === 2 || h
       </aside>
     )}
   </div>
+  <SupportPopup />
 </SiteLayout>
 
 <script>

@@ -9,77 +9,65 @@ description: Set default text styles in your theme and override them where your 
 implementation("com.composables:composeunstyled-theming:{{compose_unstyled_version}}")
 ```
 
-## Set default typography in your theme
+## Set a default text style
 
-Set `defaultTextStyle` when you create your theme. Every `Text()` inside the theme uses this style by default when you do not pass a `style`.
+Set `defaultTextStyle` in your theme. Every `Text()` inside the theme uses it when you do not pass a `style`.
 
 <UnstyledDemo id="typography-default-text-style" />
 
-## Define and apply typography tokens
+## Define a type scale
 
-Use named tokens for styles that appear in more than one place. Tokens give each role in your type scale one source of truth.
+Give each role in your type scale a name by providing your own typography type:
 
 ```kotlin
-val typography = ThemeProperty<TextStyle>("typography")
-val title = ThemeToken<TextStyle>("title")
-val body = ThemeToken<TextStyle>("body")
+data class AppTypography(
+    val title: TextStyle,
+    val body: TextStyle,
+)
 
 val AppTheme = buildThemeV2 {
-    properties[typography] = mapOf(
-        title to TextStyle(
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-        ),
-        body to TextStyle(
-            fontSize = 16.sp,
-            lineHeight = 24.sp,
+    provide(
+        AppTypography(
+            title = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Bold),
+            body = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
         ),
     )
 }
 
 @Composable
 fun Article() {
-    AppTheme {
-        Column {
-            Text(
-                text = "Page title",
-                style = Theme[typography][title],
-            )
-            Text(
-                text = "The body text uses its own token.",
-                style = Theme[typography][body],
-            )
-        }
+    Column {
+        Text("Page title", style = Theme.get<AppTypography>().title)
+        Text("The body text uses its own style.", style = Theme.get<AppTypography>().body)
     }
 }
 ```
 
-## Override typography locally
+> [!TIP]
+> To use Google Fonts in your type scale, use [Compose Google Fonts](https://github.com/composablehorizons/google-fonts). It bundles the fonts you list at build time, or downloads any Google Font while your app runs, on every Compose target.
 
-Pass styling properties to `Text()` when only one element changes. Use `ProvideTextStyle` to update the inherited style for a subtree. Text outside the subtree keeps its current style.
+## Override styles locally
+
+Pass styling parameters to `Text()` when a single element differs:
+
+```kotlin
+Text("A bold status message", fontWeight = FontWeight.Bold)
+```
+
+Use `ProvideTextStyle` to change the inherited style for a subtree. Text outside it keeps its current style:
 
 ```kotlin
 Column {
     Text("Standard content")
 
-    Text(
-        text = "A bold status message",
-        fontWeight = FontWeight.Bold,
-    )
-
-    ProvideTextStyle(
-        LocalTextStyle.current.copy(
-            fontWeight = FontWeight.Bold,
-        ),
-    ) {
+    ProvideTextStyle(LocalTextStyle.current.copy(fontWeight = FontWeight.Bold)) {
         Text("Important content")
-        Text("This also uses the local style")
+        Text("This also uses the bold style")
     }
 }
 ```
 
-For other theme defaults and local overrides, see [Theme Values](theme-values.md).
-
 ## API Reference
 
 <ApiReference declaration="com.composeunstyled.Text" />
+<ApiReference declaration="com.composeunstyled.ProvideTextStyle" />

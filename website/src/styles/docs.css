@@ -262,3 +262,23 @@ a:focus-visible, summary:focus-visible, button:focus-visible {
 @media (prefers-color-scheme: dark) {
   .code-actions button[data-copied] { color: #4ade80; }
 }
+
+.support-popup { position: fixed; z-index: 40; right: var(--space-5); bottom: var(--space-5); width: min(380px, calc(100vw - 2 * var(--space-4))); padding: var(--space-5); border: var(--stroke-thin) solid var(--color-outline); border-radius: var(--radius-large); background: var(--color-background); box-shadow: 0 8px 32px rgb(0 0 0 / 16%); animation: support-popup-rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.support-popup[hidden] { display: none; }
+.support-popup svg { display: block; width: 100%; height: 100%; }
+.support-popup-close { position: absolute; top: var(--space-2); right: var(--space-2); display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.support-popup-close span { width: 18px; height: 18px; }
+.support-popup-message { display: flex; align-items: flex-start; gap: var(--space-3); padding-right: var(--space-7); }
+.support-popup-icon { flex: none; width: 44px; height: 44px; padding: 10px; border-radius: var(--radius-medium); background: color-mix(in srgb, #db61a2 14%, var(--color-background)); color: #db61a2; }
+.support-popup h2 { font-family: var(--font-display); font-size: 1.125rem; line-height: 1.3; }
+.support-popup p { margin-top: 0.25rem; font-size: 0.9375rem; line-height: 1.45; opacity: 0.7; }
+.support-popup-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
+.support-popup-button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 40px; padding: var(--space-2) var(--space-4); border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 0.875rem; font-weight: var(--font-weight-semibold); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.support-popup-button span { width: 16px; height: 16px; }
+.support-popup-close:hover, .support-popup-button:hover { background: color-mix(in srgb, var(--color-on-background) 5%, transparent); }
+.support-popup-sponsor { background: var(--color-on-background); color: var(--color-background); }
+.support-popup-sponsor:hover { background: color-mix(in srgb, var(--color-on-background) 88%, var(--color-background)); }
+@keyframes support-popup-rise { from { opacity: 0; transform: translateY(12px); } }
+@media (max-width: 760px) { .support-popup { right: var(--space-4); bottom: var(--space-4); } }
+@media (any-pointer: coarse) { .support-popup-close { width: 48px; height: 48px; } .support-popup-button { min-height: 48px; } }
+@media (prefers-reduced-motion: reduce) { .support-popup { animation: none; } }

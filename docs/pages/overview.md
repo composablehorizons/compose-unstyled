@@ -32,7 +32,7 @@ If there is something you cannot style, that is considered a bug (kindly file an
 
 ### Fully themable
 
-Define your own [theme tokens, defaults, and color schemes](custom-themes.md). Compose Unstyled provides the theming
+Define your own [theme values, defaults, and color schemes](custom-themes.md). Compose Unstyled provides the theming
 APIs; your design system decides the values.
 
 ### Fully accessible

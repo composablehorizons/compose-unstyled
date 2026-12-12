@@ -1,6 +1,6 @@
 ---
 title: Color Schemes
-description: Define light, dark, and custom theme variations for your Jetpack Compose app.
+description: Define light, dark, and custom versions of your Jetpack Compose theme.
 ---
 
 ## Installation
@@ -9,94 +9,88 @@ description: Define light, dark, and custom theme variations for your Jetpack Co
 implementation("com.composables:composeunstyled-theming:{{compose_unstyled_version}}")
 ```
 
-## Define light and dark schemes
+## Define light and dark values
 
-Use `buildThemeV2` to define values for each color scheme. When you invoke the theme without choosing a scheme, it
-automatically selects `ColorScheme.Light` while the system is in light mode and `ColorScheme.Dark` while it is in dark
-mode.
+Provide a value inside a `colorScheme {}` block to use it only while that scheme is selected:
 
 ```kotlin
-val colors = ThemeProperty<Color>("colors")
-val background = ThemeToken<Color>("background")
-val onBackground = ThemeToken<Color>("on_background")
-val primary = ThemeToken<Color>("primary")
+data class AppColors(
+    val background: Color,
+    val onBackground: Color,
+)
 
 val AppTheme = buildThemeV2 {
-    properties[colors] = mapOf(
-        primary to Color(0xFF155DFC),
-    )
-
     colorScheme(ColorScheme.Light) {
-        properties[colors] = mapOf(
-            background to Color(0xFFFAFAFA),
-            onBackground to Color(0xFF0C0A09),
-        )
+        provide(AppColors(background = Color(0xFFFAFAFA), onBackground = Color(0xFF0C0A09)))
+        defaultContentColor = Color(0xFF0C0A09)
     }
     colorScheme(ColorScheme.Dark) {
-        properties[colors] = mapOf(
-            background to Color(0xFF020617),
-            onBackground to Color(0xFFF1F5F9),
-        )
+        provide(AppColors(background = Color(0xFF020617), onBackground = Color(0xFFF1F5F9)))
+        defaultContentColor = Color(0xFFF1F5F9)
     }
 }
 ```
 
-When the system mode changes, the theme recomposes and applies the matching scheme.
+When you apply the theme without a scheme, it follows the system: `ColorScheme.Light` in light mode and `ColorScheme.Dark` in dark mode. It switches when the system setting changes.
 
-Values defined outside a `colorScheme` block are used as fallbacks. In this example, both schemes use the shared
-`primary` value and only override the background values that change.
+A color scheme can also set any content default, such as `defaultContentColor` or `defaultIndication`.
 
-## Choose a scheme explicitly
+## Share values across schemes
 
-Pass a `ColorScheme` when applying the theme to choose a scheme yourself. For example, a theme switcher can keep the
-selected scheme in state and pass it to the theme:
+Values provided outside a `colorScheme {}` block apply to every scheme. A scheme replaces only the values it provides itself:
+
+```kotlin
+val AppTheme = buildThemeV2 {
+    provide(AppShapes(small = RoundedCornerShape(4.dp), large = RoundedCornerShape(16.dp)))
+    provide(AppColors(background = Color(0xFFFAFAFA), onBackground = Color(0xFF0C0A09)))
+
+    colorScheme(ColorScheme.Dark) {
+        provide(AppColors(background = Color(0xFF020617), onBackground = Color(0xFFF1F5F9)))
+    }
+}
+```
+
+Both schemes use the same `AppShapes`. Only the dark scheme replaces `AppColors`.
+
+## Choose a scheme yourself
+
+Pass a `ColorScheme` when you apply the theme, for example to let people pick one in your settings:
 
 ```kotlin
 @Composable
 fun App() {
     var colorScheme by remember { mutableStateOf(ColorScheme.Light) }
 
-    AppTheme(colorScheme = colorScheme) {
-        Column {
-            UnstyledButton(onClick = { colorScheme = ColorScheme.Light }) {
-                BasicText("Use light theme")
-            }
-            UnstyledButton(onClick = { colorScheme = ColorScheme.Dark }) {
-                BasicText("Use dark theme")
-            }
-
-            AppContent()
-        }
+    AppTheme(colorScheme) {
+        AppContent(onColorSchemeChange = { colorScheme = it })
     }
 }
 ```
 
-You can also define named schemes beyond light and dark:
+Schemes are not limited to light and dark. Create your own by name:
 
 ```kotlin
 val Sepia = ColorScheme("sepia")
 
 val ReaderTheme = buildThemeV2 {
     colorScheme(Sepia) {
-        properties[colors] = mapOf(
-            background to Color(0xFFF4ECD8),
-            onBackground to Color(0xFF433422),
-        )
+        provide(AppColors(background = Color(0xFFF4ECD8), onBackground = Color(0xFF433422)))
     }
 }
 ```
 
 ## Animate scheme changes
 
-By default, scheme changes apply immediately. Set `colorSchemeTransitionSpec` to animate color theme values and the
-default content color when the active scheme changes.
+Values change immediately when the scheme changes. Set `colorSchemeTransitionSpec` to animate `defaultContentColor` and the colors of [theme properties](theme-properties.md):
 
 ```kotlin
 val AppTheme = buildThemeV2 {
-    colorSchemeTransitionSpec = tween(200)
-    // Define color schemes.
+    colorSchemeTransitionSpec = tween(durationMillis = 200)
+    // ...
 }
 ```
+
+Values passed to `provide()` are your own types, so the theme cannot animate them. They always change immediately.
 
 ## API Reference
 
