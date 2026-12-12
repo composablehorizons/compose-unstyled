@@ -4,13 +4,19 @@ description: A step-by-step guide on using your Android XML themes in Jetpack Co
 social_image: /og_xml_themes.png
 ---
 
-Use this guide when migrating an Android app that still gets design values from XML themes. It lets you avoid
-maintaining XML and Jetpack Compose theme values separately during the migration.
+Use this guide when you migrate an Android app that keeps its design values in XML themes. Your Compose UI reads the
+same values, so you do not maintain them in two places during the migration.
 
-This guide teaches you how to setup your Compose Unstyled theme using your Android XML theme, and use its values in your
-composables.
+## Installation
 
-For the following guide, we will use this typical theme as a reference:
+```kotlin
+implementation("com.composables:composeunstyled-theming:{{compose_unstyled_version}}")
+```
+
+## Example XML theme
+
+This guide sets up a Compose Unstyled theme that reads its values from your XML theme. It uses the following XML theme
+as an example:
 
 ```xml expandable
 <?xml version="1.0" encoding="utf-8"?>
@@ -55,24 +61,14 @@ For the following guide, we will use this typical theme as a reference:
 
 ## Create your Compose theme
 
-First off, let's create a Compose theme. It will be 'blank' for now. In the next steps it will be used as the bridge
-between XML
-and Compose.
-
-Compose Unstyled comes with a theme builder function called `buildThemeV2 {}`. It returns a theme that you can invoke
-as a composable to wrap your application content.
-
-If you are coming from Material Compose, the result of `buildThemeV2 {}` works the same way as Material's [
-`MaterialTheme {}`](/docs/androidx.compose.material3/material3/components/MaterialTheme) function.
-
-Let's create a blank theme and use it to wrap the contents of our app:
+Create a theme with `buildThemeV2 {}` and wrap your app content with it. It works like Material's
+[`MaterialTheme {}`](/docs/androidx.compose.material3/material3/components/MaterialTheme), except that it contains only
+the values you give it.
 
 ```kotlin expandable
-import com.composeunstyled.UnstyledButton
-import androidx.compose.foundation.text.BasicText
-import com.composeunstyled.theme.buildThemeV2
-
-val AppTheme = buildThemeV2 { }
+val AppTheme = buildThemeV2 {
+    name = "AppTheme"
+}
 
 @Composable
 fun App() {
@@ -80,16 +76,16 @@ fun App() {
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            BasicText("Hello Styled World!")
+            Text("Hello Styled World!")
 
             UnstyledButton(
                 onClick = { },
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                shape = RoundedCornerShape(100)
+                modifier = Modifier.clip(RoundedCornerShape(100)),
             ) {
-                BasicText("Click Me")
+                Text("Click Me")
             }
         }
     }
@@ -98,58 +94,45 @@ fun App() {
 
 ![Android XML themed app before connecting colors](/composeunstyled-v2-assets/xml-theme-guide/step_0.png)
 
-This example applies the theme but has not connected any XML values yet. The following sections map XML values to theme
-tokens, which your components can then read with `Theme`.
+The theme does not contain any XML values yet. The next sections add them.
 
-## Use your XML colors in Compose
+## Use your XML colors
 
-Now let's connect the XML world to the Jetpack Compose world.
+Describe your colors with a class:
 
-Compose Unstyled comes with a `Theme` object, which is how you can reference values from the current theme. This is
-similar to Material's `MaterialTheme` object, but in our case it's way more flexible.
-
-Let's create a **colors** `ThemeProperty` and put some color `ThemeTokens` to it. We will use these tokens to populate
-our theme and style our app:
-
-```kotlin expandable
-val colors = ThemeProperty<Color>("colors")
-
-val background = ThemeToken<Color>("background")
-val onBackground = ThemeToken<Color>("onBackground")
-val primary = ThemeToken<Color>("primary")
-val onPrimary = ThemeToken<Color>("onPrimary")
+```kotlin
+data class AppColors(
+    val background: Color,
+    val onBackground: Color,
+    val primary: Color,
+    val onPrimary: Color,
+)
 ```
 
-We can now use them in our theme function to read the values of our XML theme.
-
-Compose Unstyled comes with `resolveThemeX()` composable functions so that you can read your XML theme values:
+Read each color from the XML theme with `resolveThemeColor()` and provide them to the theme:
 
 ```kotlin expandable
 val AppTheme = buildThemeV2 {
-    // get a reference to the calling (themed) context
+    name = "AppTheme"
     val context = LocalContext.current
 
-    // map your XML colors to Compose
-    properties[colors] = mapOf(
-        background to resolveThemeColor(context, R.attr.color_background),
-        onBackground to resolveThemeColor(context, R.attr.color_onBackground),
-        primary to resolveThemeColor(context, R.attr.color_primary),
-        onPrimary to resolveThemeColor(context, R.attr.color_onPrimary),
+    provide(
+        AppColors(
+            background = resolveThemeColor(context, R.attr.color_background),
+            onBackground = resolveThemeColor(context, R.attr.color_onBackground),
+            primary = resolveThemeColor(context, R.attr.color_primary),
+            onPrimary = resolveThemeColor(context, R.attr.color_onPrimary),
+        ),
     )
 }
-
 ```
 
-> **Note:** Compose Unstyled does not inflate any XML themes for you. The `resolveThemeX()` functions map the given
-> context's theme attributes
-> to Compose's. The `LocalContext` references the context from which you will call `AppTheme` from. For example, if you
-> call it from your Activity's `setContent {}` function, it will inherit the `android:theme` of your
-_AndroidManifest.xml_
-> file.
+> [!NOTE]
+> Compose Unstyled does not inflate XML themes. The `resolveTheme*()` functions read attributes from the theme of the
+> context you pass. `LocalContext` is the context that calls `AppTheme`. When you call it from your Activity's
+> `setContent {}`, that is the Activity's `android:theme` from your _AndroidManifest.xml_.
 
-We can now use our XML theme colors directly in Compose.
-
-To access them, use the `Theme` object like this:
+Read the colors with `Theme.get<AppColors>()`:
 
 ```kotlin expandable
 @Composable
@@ -158,21 +141,21 @@ fun App() {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Theme[colors][background]),
+                .background(Theme.get<AppColors>().background),
             verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            ProvideContentColor(Theme[colors][onBackground]) {
-                BasicText("Hello Styled World!")
+            ProvideContentColor(Theme.get<AppColors>().onBackground) {
+                Text("Hello Styled World!")
 
                 UnstyledButton(
-                    onClick = {},
-                    backgroundColor = Theme[colors][primary],
-                    contentColor = Theme[colors][onPrimary],
+                    onClick = { },
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    shape = RoundedCornerShape(100)
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(100))
+                        .background(Theme.get<AppColors>().primary),
                 ) {
-                    BasicText("Click Me")
+                    Text("Click Me", color = Theme.get<AppColors>().onPrimary)
                 }
             }
         }
@@ -182,224 +165,99 @@ fun App() {
 
 ![Android XML themed app with colors connected](/composeunstyled-v2-assets/xml-theme-guide/step_1.png)
 
+`ProvideContentColor()` sets the color that `Text()` uses inside it, so the first text uses `onBackground`. Changes to
+your XML colors now show up in your composables.
 
-Brief explanation of the above code:
+## Use your XML dimensions
 
-- `Theme[colors][background]` returns the `background` token of the `colors` property. Similarly for `onBackground`,
-  `primary` and `onPrimary`.
-- The `ProvideContentColor()` function forwards the given `Color` to its children to render their contents with.
-- The `Text` composable inherits the content color passed from the `ProvideContentColor` and renders its text using the
-  `onBackground` color of our theme.
-- We want our button to use the primary/onPrimary combo of the theme, so we use its `backgroundColor` and `contentColor`
-  properties.
+Describe your spacing with a class:
 
-That's it. Now whenever you update your colors in your XML theme, the changes will be reflected in your composables.
-
-## Use your XML dimens in Compose
-
-Let's create some theme tokens for our spacing theme attributes, like we did for our colors:
-
-```kotlin expandable
-val spacing = ThemeProperty<Dp>("spacing")
-val small = ThemeToken<Dp>("small")
-val medium = ThemeToken<Dp>("medium")
-val large = ThemeToken<Dp>("large")
+```kotlin
+data class AppSpacing(
+    val small: Dp,
+    val medium: Dp,
+    val large: Dp,
+)
 ```
 
-and now let's map them to our theme:
+Read each dimension with `resolveThemeDp()` and provide it next to your colors:
 
-```kotlin expandable
-val AppTheme = buildThemeV2 {
-    // get a reference to the calling (themed) context
-    val context = LocalContext.current
-
-    // map your XML colors to Compose
-    properties[colors] = mapOf(
-        background to resolveThemeColor(context, R.attr.color_background),
-        onBackground to resolveThemeColor(context, R.attr.color_onBackground),
-        primary to resolveThemeColor(context, R.attr.color_primary),
-        onPrimary to resolveThemeColor(context, R.attr.color_onPrimary),
-    )
-
-    // map your XML dimens to Compose
-    properties[spacing] = mapOf(
-        small to resolveThemeDp(context, R.attr.spacing_small),
-        medium to resolveThemeDp(context, R.attr.spacing_medium),
-        large to resolveThemeDp(context, R.attr.spacing_large),
-    )
-}
-
+```kotlin
+provide(
+    AppSpacing(
+        small = resolveThemeDp(context, R.attr.spacing_small),
+        medium = resolveThemeDp(context, R.attr.spacing_medium),
+        large = resolveThemeDp(context, R.attr.spacing_large),
+    ),
+)
 ```
 
-We can now use our spacing inside our app, using `Theme[spacing][small]`, `Theme[spacing][medium]` and
-`Theme[spacing][large]`.
+Use it in your layout, for example to space the text and the button apart:
 
-For our example let's put some spacing between our elements using a `Spacer`:
+```kotlin
+Text("Hello Styled World!")
 
-```kotlin expandable
-@Composable
-fun App() {
-    AppTheme {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Theme[colors][background]),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            ProvideContentColor(Theme[colors][onBackground]) {
-                BasicText("Hello Styled World!")
+Spacer(Modifier.height(Theme.get<AppSpacing>().large))
 
-                Spacer(Modifier.height(Theme[spacing][large]))
-
-                UnstyledButton(
-                    onClick = {},
-                    backgroundColor = Theme[colors][primary],
-                    contentColor = Theme[colors][onPrimary],
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    shape = RoundedCornerShape(100)
-                ) {
-                    BasicText("Click Me")
-                }
-            }
-        }
-    }
-}
+UnstyledButton(/* ... */)
 ```
 
-![Android XML themed app with custom colors](/composeunstyled-v2-assets/xml-theme-guide/step_2.png)
+![Android XML themed app with spacing connected](/composeunstyled-v2-assets/xml-theme-guide/step_2.png)
 
-## Use your XML typography in Compose
+## Use your XML typography
 
-Let's create theme tokens for our text appearance attributes:
+Describe your text styles with a class:
 
-```kotlin expandable
-val typography = ThemeProperty<TextStyle>("typography")
-val body = ThemeToken<TextStyle>("body")
+```kotlin
+data class AppTypography(
+    val body: TextStyle,
+)
 ```
 
-Now we can map our XML text appearance to our theme tokens using `resolveThemeTextAppearance`:
+Read each text appearance with `resolveThemeTextAppearance()` and provide it:
 
-```kotlin expandable
-val AppTheme = buildThemeV2 {
-    // get a reference to the calling (themed) context
-    val context = LocalContext.current
-
-    // map your XML colors to Compose
-    properties[colors] = mapOf(
-        background to resolveThemeColor(context, R.attr.color_background),
-        onBackground to resolveThemeColor(context, R.attr.color_onBackground),
-        primary to resolveThemeColor(context, R.attr.color_primary),
-        onPrimary to resolveThemeColor(context, R.attr.color_onPrimary),
-    )
-
-    // map your XML dimens to Compose
-    properties[spacing] = mapOf(
-        small to resolveThemeDp(context, R.attr.spacing_small),
-        medium to resolveThemeDp(context, R.attr.spacing_medium),
-        large to resolveThemeDp(context, R.attr.spacing_large),
-    )
-
-    // map your XML typography to Compose
-    properties[textStyles] = mapOf(
-        body to resolveThemeTextAppearance(context, R.attr.textStyle_body),
-    )
-}
-
+```kotlin
+provide(
+    AppTypography(
+        body = resolveThemeTextAppearance(context, R.attr.textStyle_body),
+    ),
+)
 ```
 
-Now you can use your XML typography in your composables using the new tokens and the `ProvideTextStyle` composable:
+Apply it to your content with `ProvideTextStyle()`:
 
-```kotlin expandable
-@Composable
-fun App() {
-    AppTheme {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Theme[colors][background]),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            ProvideTextStyle(Theme[textStyles][body]) {
-                ProvideContentColor(Theme[colors][onBackground]) {
-                    BasicText("Hello Styled World!")
-
-                    Spacer(Modifier.height(Theme[spacing][large]))
-
-                    UnstyledButton(
-                        onClick = {},
-                        backgroundColor = Theme[colors][primary],
-                        contentColor = Theme[colors][onPrimary],
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        shape = RoundedCornerShape(100)
-                    ) {
-                        BasicText("Click Me")
-                    }
-                }
-            }
-        }
+```kotlin
+ProvideTextStyle(Theme.get<AppTypography>().body) {
+    ProvideContentColor(Theme.get<AppColors>().onBackground) {
+        // ...
     }
 }
 ```
 
 ![Android XML themed app with typography connected](/composeunstyled-v2-assets/xml-theme-guide/step_3.png)
 
-The `resolveThemeTextAppearance` function automatically resolves:
+`resolveThemeTextAppearance()` reads:
 
 - Font size (`android:textSize`)
-- Font family (`android:fontFamily`) including custom fonts
+- Font family (`android:fontFamily`), including custom fonts
 - Font weight and style (`android:textStyle`)
 - Text color (`android:textColor`)
-- Text shadows (`android:shadowColor`, `android:shadowDx`, `android:shadowDy`, `android:shadowRadius`)
+- Text shadow (`android:shadowColor`, `android:shadowDx`, `android:shadowDy`, `android:shadowRadius`)
 
-## Use the Material Ripple effect in Compose
+## Add the Material ripple
 
-The Material ripple is a signature of Android apps, and we highly recommend using it in your apps for that polished
-touch effect.
-
-For this, we provide a Compose Ripple Indication library:
+To give your buttons the Material ripple of your XML app, add the
+[Compose Ripple Indication](https://github.com/composablehorizons/compose-ripple-indication) library:
 
 ```kotlin title="app/build.gradle.kts"
-implementation("com.composables:ripple-indication:1.0.0")
+implementation("com.composables:ripple-indication:1.1.1")
 ```
 
-This introduces the `rememberRippleIndication()` function, that we can use in our compose theme:
+Set it as the theme's `defaultIndication`:
 
-```kotlin expandable
-val AppTheme = buildThemeV2 {
-    // get a reference to the calling (themed) context
-    val context = LocalContext.current
-
-    // map your XML colors to Compose
-    val primary = resolveThemeColor(context, R.attr.color_primary)
-
-    // create a ripple effect using the primary color
-    defaultIndication = rememberRippleIndication(
-        color = primary
-    )
-    properties[colors] = mapOf(
-        background to resolveThemeColor(context, R.attr.color_background),
-        onBackground to resolveThemeColor(context, R.attr.color_onBackground),
-        primary to primary,
-        onPrimary to resolveThemeColor(context, R.attr.color_onPrimary),
-    )
-
-    // map your XML dimens to Compose
-    properties[spacing] = mapOf(
-        small to resolveThemeDp(context, R.attr.spacing_small),
-        medium to resolveThemeDp(context, R.attr.spacing_medium),
-        large to resolveThemeDp(context, R.attr.spacing_large),
-    )
-
-    // map your XML typography to Compose
-    properties[textStyles] = mapOf(
-        body to resolveThemeTextAppearance(context, R.attr.textStyle_body),
-    )
-}
+```kotlin
+defaultIndication = rememberRippleIndication(color = resolveThemeColor(context, R.attr.color_primary))
 ```
-
-and rerun the app:
 
 <div class="w-full !h-[600px] not-prose bg-neutral-200 p-4 shape-medium mt-4 unstyled-xml-preview">
     <video autoplay muted loop class="h-full mx-auto !bg-transparent shape-medium unstyled-xml-preview-media unstyled-xml-preview-video">
@@ -407,7 +265,85 @@ and rerun the app:
     </video>
 </div>
 
----
+## The complete theme
+
+```kotlin expandable
+data class AppColors(
+    val background: Color,
+    val onBackground: Color,
+    val primary: Color,
+    val onPrimary: Color,
+)
+
+data class AppSpacing(
+    val small: Dp,
+    val medium: Dp,
+    val large: Dp,
+)
+
+data class AppTypography(
+    val body: TextStyle,
+)
+
+val AppTheme = buildThemeV2 {
+    name = "AppTheme"
+    val context = LocalContext.current
+
+    defaultIndication = rememberRippleIndication(color = resolveThemeColor(context, R.attr.color_primary))
+
+    provide(
+        AppColors(
+            background = resolveThemeColor(context, R.attr.color_background),
+            onBackground = resolveThemeColor(context, R.attr.color_onBackground),
+            primary = resolveThemeColor(context, R.attr.color_primary),
+            onPrimary = resolveThemeColor(context, R.attr.color_onPrimary),
+        ),
+    )
+    provide(
+        AppSpacing(
+            small = resolveThemeDp(context, R.attr.spacing_small),
+            medium = resolveThemeDp(context, R.attr.spacing_medium),
+            large = resolveThemeDp(context, R.attr.spacing_large),
+        ),
+    )
+    provide(
+        AppTypography(
+            body = resolveThemeTextAppearance(context, R.attr.textStyle_body),
+        ),
+    )
+}
+
+@Composable
+fun App() {
+    AppTheme {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Theme.get<AppColors>().background),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            ProvideTextStyle(Theme.get<AppTypography>().body) {
+                ProvideContentColor(Theme.get<AppColors>().onBackground) {
+                    Text("Hello Styled World!")
+
+                    Spacer(Modifier.height(Theme.get<AppSpacing>().large))
+
+                    UnstyledButton(
+                        onClick = { },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(100))
+                            .background(Theme.get<AppColors>().primary),
+                    ) {
+                        Text("Click Me", color = Theme.get<AppColors>().onPrimary)
+                    }
+                }
+            }
+        }
+    }
+}
+```
 
 ## API Reference
 

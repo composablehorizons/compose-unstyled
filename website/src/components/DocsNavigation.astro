@@ -13,13 +13,14 @@ const navigation = parse(docsYaml);
         {section.pages.map(page => (
           <li><a href={sitePath(docsPath(section, page))} aria-current={Astro.url.pathname.replace(/\/$/, '') === sitePath(docsPath(section, page)).replace(/\/$/, '') ? 'page' : undefined}>{page.title}</a></li>
         ))}
-        {section.title === 'Resources' && (
-          <>
-            <li><a href={sitePath('/llms.txt')}>llms.txt</a></li>
-            <li><a href={sitePath('/llms-full.txt')}>Full documentation for LLMs</a></li>
-          </>
-        )}
       </ul>
     </section>
   ))}
+  <section aria-label="Resources">
+    <p class="docs-navigation-section-title">Resources</p>
+    <ul>
+      <li><a href={sitePath('/llms.txt')}>llms.txt</a></li>
+      <li><a href={sitePath('/llms-full.txt')}>Full documentation for LLMs</a></li>
+    </ul>
+  </section>
 </nav>

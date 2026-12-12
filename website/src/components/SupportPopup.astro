@@ -1,0 +1,23 @@
+---
+import heartIcon from '../assets/icons/heart.svg?raw';
+import closeIcon from '../assets/icons/x.svg?raw';
+import ExternalLink from './ExternalLink.astro';
+---
+<aside class="support-popup" role="dialog" aria-labelledby="support-popup-title" hidden data-support-popup>
+  <button class="support-popup-close" type="button" aria-label="Close" data-support-popup-close><span aria-hidden="true" set:html={closeIcon} /></button>
+  <div class="support-popup-message">
+    <span class="support-popup-icon" aria-hidden="true" set:html={heartIcon} />
+    <div>
+      <h2 id="support-popup-title">Love Compose Unstyled?</h2>
+      <p>Sponsor me on GitHub so I can keep maintaining this site and my open-source libraries.</p>
+    </div>
+  </div>
+  <div class="support-popup-actions">
+    <ExternalLink class="support-popup-button support-popup-sponsor" href="https://github.com/sponsors/composablehorizons" data-support-popup-close><span aria-hidden="true" set:html={heartIcon} />Sponsor via GitHub</ExternalLink>
+    <button class="support-popup-button" type="button" data-support-popup-later>Maybe later</button>
+  </div>
+</aside>
+
+<script>
+  import '../scripts/support-popup';
+</script>

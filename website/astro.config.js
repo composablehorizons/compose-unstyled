@@ -13,6 +13,11 @@ export default defineConfig({
   trailingSlash: 'ignore',
   redirects: {
     '/modal-bottom-sheet': '/docs/components/modal-bottom-sheet/',
+    '/docs/resources/migration-to-2': '/docs/guides/migration-to-2/',
+    '/docs/theming/theme-values': '/docs/theming/custom-themes/#set-content-defaults',
+    '/docs/theme-values': '/docs/theming/custom-themes/#set-content-defaults',
+    '/docs/theming/dynamic-themes': '/docs/theming/custom-themes/#load-values-while-the-theme-runs',
+    '/docs/dynamic-themes': '/docs/theming/custom-themes/#load-values-while-the-theme-runs',
   },
   integrations: [sitemap({
     filter: (page) => {

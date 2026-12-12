@@ -7,21 +7,26 @@ sections:
       - title: About
         slug: overview
         routeSlug: about
+  - title: Guides
+    slug: guides
+    pages:
+      - title: Migration to 2.0
+        slug: migration-to-2
   - title: Theming
     slug: theming
     pages:
-      - title: Custom Themes
+      - title: Design Tokens Themes
         slug: custom-themes
+      - title: Strongly Typed Themes
+        slug: strongly-typed-themes
       - title: Color Schemes
         slug: color-schemes
-      - title: Theme Values
-        slug: theme-values
       - title: Typography
         slug: typography
       - title: Android XML Themes
         slug: android-xml-themes
-      - title: Dynamic Themes
-        slug: dynamic-themes
+      - title: Theme Properties
+        slug: theme-properties
       - title: Minimum Interactive Size
         slug: defaultMinimumComponentInteractiveSize
   - title: Components
@@ -98,8 +103,3 @@ sections:
         slug: portal
       - title: Window Container Size
         slug: window-container-size
-  - title: Resources
-    slug: resources
-    pages:
-      - title: Migration to 2.0
-        slug: migration-to-2

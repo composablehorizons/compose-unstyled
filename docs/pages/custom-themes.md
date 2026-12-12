@@ -1,12 +1,13 @@
 ---
-title: Custom Themes
+title: Design Tokens Themes
 seoTitle: Create custom Jetpack Compose Themes
-description: Learn how to create fully custom themes and how to use them to maintain consistent styling in your Jetpack Compose apps.
+description: Create a Jetpack Compose theme, apply it to your app, and set the defaults its content inherits.
 ---
 
-## Installation
+> [!TIP]
+> Want to use your own Kotlin types instead of tokens? Try the new experimental [Strongly Typed Themes](strongly-typed-themes.md).
 
-Include the Theming module in your app's dependencies:
+## Installation
 
 ```kotlin
 implementation("com.composables:composeunstyled-theming:{{compose_unstyled_version}}")
@@ -14,94 +15,105 @@ implementation("com.composables:composeunstyled-theming:{{compose_unstyled_versi
 
 ## Create a theme
 
-To create a theme, use the `buildThemeV2 { }` function.
-
-> [!NOTE]
-> `buildTheme {}` also exists for compatibility with existing themes. `buildThemeV2 {}` adds color-scheme support and is recommended for new themes.
+Create a theme with `buildThemeV2 {}`:
 
 ```kotlin
-val MyTheme = buildThemeV2 {
-    name = "MyTheme"
+val AppTheme = buildThemeV2 {
+    name = "AppTheme"
 }
 ```
 
-It returns a theme that you can invoke as a composable to wrap your app with:
+Error messages include the theme's `name`, so name your themes to make errors easier to trace.
+
+## Apply the theme
+
+`buildThemeV2 {}` returns a composable. Wrap your app with it:
 
 ```kotlin
 @Composable
 fun App() {
-    MyTheme {
-        Box(Modifier.fillMaxSize()) {
-            BasicText("My awesome app")
-        }
+    AppTheme {
+        AppContent()
     }
 }
 ```
 
-To define light, dark, or custom variants of this theme, see [Color Schemes](color-schemes.md).
+## Add your own values
 
-The theme makes the values you define available to its content.
-Content can access those values using the `Theme` object. Those are usually **colors**, **typography**, **shapes**
-and anything you need to style your apps with.
+Compose Unstyled has no built-in colors, typography, or shapes. Your theme contains only the values you add. There are two ways to add them:
 
-But we haven't defined any, so let's do that next:
+- [Strongly Typed Themes](strongly-typed-themes.md): describe your values with your own Kotlin classes.
+- [Theme Properties](theme-properties.md): describe your values with named properties and tokens. Use this when your values are not known at compile time, or when you want the theme to animate colors.
 
-## Define theme values
+## Set content defaults
 
-Let's define some colors. To do this, let's create a 'colors' **theme property**.
-
-Theme Properties hold a `Map` of **theme tokens**. This links the tokens to the actual values.
+A theme also sets the defaults that its content inherits:
 
 ```kotlin
-val colors = ThemeProperty<Color>("colors")
-val background = ThemeToken<Color>("background")
-val onBackground = ThemeToken<Color>("on_background")
-
-val MyTheme = buildThemeV2 {
-    properties[colors] = mapOf(
-        background to Color(0xFFFAFAFA),
-        onBackground to Color(0XFF0C0A09),
+val AppTheme = buildThemeV2 {
+    defaultContentColor = Color(0xFF0C0A09)
+    defaultTextStyle = TextStyle(fontSize = 16.sp)
+    defaultIndication = rememberColoredIndication(color = Color.Black)
+    defaultTextSelectionColors = TextSelectionColors(
+        handleColor = Color(0xFF155DFC),
+        backgroundColor = Color(0xFF155DFC).copy(alpha = 0.4f),
     )
 }
 ```
 
-Compose Unstyled does not force the structure of your themes and does not come with default styling options that you
-will end up removing afterwards.
+| Default | Used by |
+| --- | --- |
+| `defaultContentColor` | `LocalContentColor`, which [Text](typography.md) uses when no color is set |
+| `defaultTextStyle` | `LocalTextStyle`, which [Text](typography.md) uses when no style is set |
+| `defaultIndication` | `LocalIndication`, which clickable components use for hover, press, and focus effects |
+| `defaultTextSelectionColors` | `LocalTextSelectionColors`, which text fields and selectable text use |
 
-You can create any kind of properties you need that fit your design needs.
+> [!TIP]
+> For the Material ripple, set `defaultIndication` to a ripple from [Compose Ripple Indication](https://github.com/composablehorizons/compose-ripple-indication). It works with any design system, without depending on Material.
 
-> Even though `buildThemeV2` is not a `@Composable` function, the scope it provides for defining your properties is. This
-> is handy for when you need to prepare properties asynchronously without blocking the UI thread (such as loading fonts)
-> and creating [dynamic themes](dynamic-themes.md).
-
-## Reading theme values
-
-We can now style our app using the `Theme` object to access the values for each token:
+To change a default for part of your UI, wrap it in `ProvideContentColor` or `ProvideTextStyle`:
 
 ```kotlin
-@Composable
-fun App() {
-    MyTheme {
-        Box(Modifier.fillMaxSize().background(Theme[colors][background])) {
-            BasicText("My awesome app", style = TextStyle(color = Theme[colors][onBackground]))
-        }
+Column {
+    Text("Standard content")
+
+    ProvideContentColor(Color(0xFFDC2626)) {
+        Text("Error content")
     }
 }
 ```
 
-To set defaults for theme content or override values for a subtree, see [Theme Values](theme-values.md).
+## Load values while the theme runs
 
-## Debugging your theme
+The `buildThemeV2 {}` block is composable. You can call `remember`, read composition locals, and run effects in it. The theme recomposes when the values it provides change.
 
-Unstyled will throw an exception when you try to access a token that is not present in the current theme.
-
-To make it simpler to debug such scenarios, it is highly recommended to name your themes when you create them.
-
-By doing so, Unstyled will provide descriptive error messages when you try to access a token that does not exist during
-runtime.
+For example, a theme can start with a default font and switch to a custom one once it loads:
 
 ```kotlin
-val LightTheme = buildThemeV2 {
-    name = "LightTheme"
+data class AppFonts(val body: FontFamily)
+
+val AppTheme = buildThemeV2 {
+    var body by remember { mutableStateOf<FontFamily>(FontFamily.Default) }
+
+    LaunchedEffect(Unit) {
+        body = withContext(Dispatchers.IO) { loadCustomFont() }
+    }
+
+    provide(AppFonts(body = body))
 }
 ```
+
+> [!TIP]
+> To use Google Fonts, use [Compose Google Fonts](https://github.com/composablehorizons/google-fonts). It downloads any Google Font while your app runs, or bundles the fonts you list at build time, on every Compose target.
+
+## Next steps
+
+- Define light and dark versions of your values in [Color Schemes](color-schemes.md).
+- Build a type scale in [Typography](typography.md).
+- Bring an existing Android XML theme to Compose with [Android XML Themes](android-xml-themes.md).
+
+## API Reference
+
+<ApiReference declaration="com.composeunstyled.theme.buildThemeV2" />
+<ApiReference declaration="com.composeunstyled.ProvideContentColor" />
+<ApiReference declaration="com.composeunstyled.ProvideTextStyle" />
